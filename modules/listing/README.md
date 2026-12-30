@@ -1,5 +1,28 @@
 # Seller inventory
 
+## Public marketplace
+
+These endpoints use the base path `/api/listings` and require no token. Only approved or active, unarchived listings from approved, unbanned sellers in active categories are visible.
+
+| Method | Relative path | Result |
+| --- | --- | --- |
+| GET | / | Browse six items per page by default |
+| GET | /featured | Featured items, four per page by default |
+| GET | /latest | Newest items, four per page by default |
+| GET | /:id | Listing, seller rating and review count, and up to four related items |
+| GET | /:id/images/:index | WebP photo using the zero-based paths in images |
+| PATCH | /:id/views | Increment the view count once per call and return views |
+
+List responses contain items, total, page, limit and totalPages. Omit unused filters. Use page starting at 1 and limit from 1 to 48. Search matches literal text in title or description. Category accepts an ID or exact name. Location matches part of the location. Use the condition values from the seller form. Prices are inclusive BDT amounts. Sort values are newest, priceAsc, priceDesc and popular (views). Latest always sorts by newest.
+
+Example request for the browse screen
+
+```http
+GET /api/listings?search=phone&category=Electronics&location=Dhaka&condition=like-new&minPrice=5000&maxPrice=60000&sort=priceAsc&page=1&limit=6
+```
+
+Use the returned image paths against the API origin. Call the views endpoint when a visitor opens a detail page. GET requests do not increment views. The counter measures requests, not unique visitors.
+
 ## Admin moderation
 
 Use an admin bearer token with the base path `/api/admin/listings`.

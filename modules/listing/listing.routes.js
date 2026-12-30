@@ -2,6 +2,7 @@ import express from "express";
 import { ObjectId } from "mongodb";
 import { requireRole } from "../../middlewares/auth.js";
 import { listingController } from "./listing.controller.js";
+import { marketplaceController } from "./marketplace.controller.js";
 
 export function listingRoutes(db, authenticate) {
   const router = express.Router();
@@ -20,5 +21,12 @@ export function listingRoutes(db, authenticate) {
   router.get("/mine/:id/images/:index", ...seller, listings.image);
   router.patch("/:id", ...seller, upload, listings.update);
   router.delete("/:id", ...seller, listings.remove);
+  const market = marketplaceController(db);
+  router.get("/", market.browse);
+  router.get("/featured", market.featured);
+  router.get("/latest", market.latest);
+  router.get("/:id", market.details);
+  router.get("/:id/images/:index", market.image);
+  router.patch("/:id/views", market.view);
   return router;
 }

@@ -5,6 +5,7 @@ import { verifyToken } from "./middlewares/auth.js";
 import { userRoutes } from "./modules/user/user.routes.js";
 import { categoryRoutes } from "./modules/category/category.routes.js";
 import { sellerRoutes } from "./modules/seller/seller.routes.js";
+import { listingRoutes } from "./modules/listing/listing.routes.js";
 
 export function createApp(db, options = {}) {
   const app = express();
@@ -19,6 +20,7 @@ export function createApp(db, options = {}) {
   app.use("/api/users", authenticate, userRoutes(users));
   app.use("/api/categories", categoryRoutes(db, authenticate));
   app.use("/api", sellerRoutes(db, authenticate));
+  app.use("/api/listings", listingRoutes(db, authenticate));
 
   app.use((req, res) => res.status(404).json({ message: "Route not found" }));
   app.use((error, req, res, next) => {

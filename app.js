@@ -3,6 +3,8 @@ import cors from "cors";
 import { createRemoteJWKSet } from "jose";
 import { verifyToken } from "./middlewares/auth.js";
 import { userRoutes } from "./modules/user/user.routes.js";
+import { adminUserRoutes } from "./modules/user/admin.routes.js";
+import { wishlistRoutes } from "./modules/wishlist/wishlist.routes.js";
 import { categoryRoutes } from "./modules/category/category.routes.js";
 import { sellerRoutes } from "./modules/seller/seller.routes.js";
 import { listingRoutes } from "./modules/listing/listing.routes.js";
@@ -19,6 +21,8 @@ export function createApp(db, options = {}) {
   app.use(express.json({ limit: "32kb" }));
   app.get("/", (req, res) => res.send("Bechedaw server is running"));
   app.use("/api/users", authenticate, userRoutes(users));
+  app.use("/api/admin/users", authenticate, adminUserRoutes(db));
+  app.use("/api/wishlist", authenticate, wishlistRoutes(db));
   app.use("/api/categories", categoryRoutes(db, authenticate));
   app.use("/api", sellerRoutes(db, authenticate));
   app.use("/api/listings", listingRoutes(db, authenticate));

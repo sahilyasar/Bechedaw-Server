@@ -3,7 +3,7 @@ import { browseQuery, card, publicFilter, visibility } from "./marketplace.query
 const missing = res => res.status(404).json({ message: "Listing not found" });
 const byId = req => ({ ...publicFilter, _id: req.listingId });
 
-function publicListing(row) {
+export function publicListing(row) {
   return { ...row, images: row.images.map((_, i) => "/api/listings/" + row._id + "/images/" + i) };
 }
 

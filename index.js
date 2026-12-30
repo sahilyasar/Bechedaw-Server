@@ -1,43 +1,19 @@
-import express from "express";
-import { MongoClient } from "mongodb";
-import cors from "cors";
-import 'dotenv/config'
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import "dotenv/config";
+import { createApp } from "./app.js";
+import { connectDB } from "./config/db.js";
 
-const app = express();
-app.use(cors());
-app.use(express.json());
-const port = 8000;
-const client = new MongoClient(process.env.MONGODB_URI);
-
-
-const verifyApi = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  console.log(authHeader);
-
-  if (authHeader !== "user logged in") {
-    return res.status(401).send({ msg: "Unauthorized!" });
-  }
-
-  console.log("I am");
-  next();
-};
-export async function connectToMongoDB() {
-  try {
-    await client.connect();
-    console.log("You successfully connected to MongoDB!");
-    return client;
-  } catch (err) {
-    console.dir(err);
-  }
+const port = Number(process.env.PORT || 8000);
+try {
+  const db = await connectDB();
+  const app = createApp(db);
+  app.listen(port, (error) => {
+    if (error) {
+      console.error("Server failed to listen", error.code);
+      process.exit(1);
+    }
+    console.log("Bechedaw server listening on port", port);
+  });
+} catch (error) {
+  console.error("Startup failed. Check MongoDB and auth configuration.", error.name, error.code);
+  process.exit(1);
 }
-
-
-// localhost:8000
-app.get("/", async (req, res) => {
-  res.send("Bechedaw server is running");
-});
-
-app.listen(port, () => {
-  console.log(`Server is running on PORT: ${port}`);
-});

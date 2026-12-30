@@ -1,0 +1,29 @@
+import express from "express";
+import cors from "cors";
+import { createRemoteJWKSet } from "jose";
+import { verifyToken } from "./middlewares/auth.js";
+import { userRoutes } from "./modules/user/user.routes.js";
+
+export function createApp(db, options = {}) {
+  const app = express();
+  const origin = new URL(process.env.BETTER_AUTH_URL || "http://localhost:3000").origin;
+  const keys = options.keys ?? createRemoteJWKSet(new URL("/api/auth/jwks", origin));
+  const users = db.collection("user");
+  const authenticate = verifyToken(users, keys, origin);
+
+  app.use(cors({ origin: [origin] }));
+  app.use(express.json({ limit: "32kb" }));
+  app.get("/", (req, res) => res.send("Bechedaw server is running"));
+  app.use("/api/users", authenticate, userRoutes(users));
+
+  app.use((req, res) => res.status(404).json({ message: "Route not found" }));
+  app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    if (error.status >= 400 && error.status < 500) {
+      return res.status(error.status).json({ message: "Invalid request body" });
+    }
+    console.error("Request failed", error.name, error.code);
+    res.status(500).json({ message: "Internal server error" });
+  });
+  return app;
+}

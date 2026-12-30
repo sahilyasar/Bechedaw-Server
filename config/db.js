@@ -8,5 +8,10 @@ export async function connectDB() {
     unique: true, collation: { locale: "en", strength: 2 },
   });
   await db.collection("listings").createIndex({ categoryId: 1 });
+  const applications = db.collection("sellerApplications");
+  await applications.createIndex({ userId: 1 }, {
+    unique: true, partialFilterExpression: { status: "pending" },
+  });
+  await applications.createIndex({ userId: 1, createdAt: -1 });
   return db;
 }

@@ -40,7 +40,7 @@ export function listingController(db) {
 
     const updated = await listings.findOneAndUpdate(
       { ...owned(req), status: current.status, updatedAt: current.updatedAt ?? null },
-      { $set: changes, $unset: { rejectionReason: "", reviewedAt: "", reviewedBy: "" } },
+      { $set: changes, $unset: { rejectionReason: "", feedback: "", reviewedAt: "", reviewedBy: "" } },
       { returnDocument: "after", projection },
     );
     if (!updated) return res.status(409).json({ message: "Listing changed. Reload before editing." });
@@ -71,16 +71,7 @@ export function listingController(db) {
       return listing ? res.json(listing) : missing(res);
     },
 
-    async image(req, res) {
-      if (!/^[0-3]$/.test(req.params.index)) return missing(res);
-      const listing = await listings.findOne(owned(req), {
-        projection: { _id: 1, photos: { $slice: [Number(req.params.index), 1] } },
-        promoteBuffers: true,
-      });
-      const data = listing?.photos?.[0];
-      if (!data) return missing(res);
-      res.set("Cache-Control", "private, no-store").type("image/webp").send(data);
-    },
+    image: listingImage(listings, owned),
 
     async remove(req, res) {
       const now = new Date();
@@ -89,5 +80,18 @@ export function listingController(db) {
       });
       return result.matchedCount ? res.sendStatus(204) : missing(res);
     },
+  };
+}
+
+export function listingImage(listings, filter) {
+  return async (req, res) => {
+    if (!/^[0-3]$/.test(req.params.index)) return missing(res);
+    const listing = await listings.findOne(filter(req), {
+      projection: { _id: 1, photos: { $slice: [Number(req.params.index), 1] } },
+      promoteBuffers: true,
+    });
+    const data = listing?.photos?.[0];
+    if (!data) return missing(res);
+    res.set("Cache-Control", "private, no-store").type("image/webp").send(data);
   };
 }

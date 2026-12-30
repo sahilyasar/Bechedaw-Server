@@ -1,5 +1,22 @@
 # Seller inventory
 
+## Admin moderation
+
+Use an admin bearer token with the base path `/api/admin/listings`.
+
+| Method | Relative path | Behavior |
+| --- | --- | --- |
+| GET | / | Search by title, seller or category using search. Optional status values are pending, approved, active, rejected and sold. Sort with sort=newest (default), oldest, priceAsc, priceDesc or views. |
+| GET | /:id | Load review details, seller and category names, and admin photo paths. |
+| GET | /:id/images/:index | Fetch an authenticated WebP preview. |
+| PATCH | /:id/status | Submit JSON with status (approved or rejected), updatedAt copied from the review details, and optional seller-visible feedback up to 1000 characters. |
+| PATCH | /:id/featured | Send a boolean isFeatured. Only approved or active listings can be featured. |
+| DELETE | /:id | Send no body. Archive the listing and clear its featured flag. |
+
+Only pending listings can be reviewed. On HTTP 409 reload the details and review the current version before submitting again. Seller edits clear feedback and return the listing to pending.
+
+## Seller endpoints
+
 All routes require a Better Auth bearer token for an approved seller. IDs come from the authenticated account and MongoDB. Do not submit sellerId, status, views or isFeatured.
 
 | Method | Path | Purpose |

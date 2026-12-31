@@ -12,7 +12,12 @@ test("Public marketplace filters, pagination, visibility, photos and related pro
   const data = {
     user: [seller],
     categories: [{ _id: categoryId, isActive: true, name: "Books" }],
-    reviews: [{ sellerId, rating: 4 }, { sellerId, rating: 5 }],
+    reviews: [
+      { sellerId, rating: 4, comment: "Helpful", reviewerId: new ObjectId() },
+      { sellerId, rating: 5, comment: "Excellent" },
+      { sellerId, rating: 1, comment: "Deleted", deletedAt: new Date() },
+      { sellerId: new ObjectId(), rating: 1, comment: "Other seller" },
+    ],
   };
   const items = Array.from({ length: 8 }, (_, i) => ({
     _id: new ObjectId(), sellerId, categoryId, status: "approved", price: (i + 1) * 100,
@@ -65,6 +70,14 @@ test("Public marketplace filters, pagination, visibility, photos and related pro
   const path = "/" + first._id;
   const detail = await get(path);
   assert.equal(detail.seller.rating, 4.5);
+  assert.equal(detail.seller.reviewCount, 2);
+  const review = detail.seller.review;
+  assert.ok(["Helpful", "Excellent"].includes(review.comment));
+  assert.deepEqual(Object.keys(review).sort(), ["comment", "rating"]);
+  data.reviews = [];
+  const empty = await get(path);
+  assert.equal(empty.seller.review, null);
+  assert.equal(empty.seller.rating, null);
   assert.equal(detail.related.length, 4);
   assert.ok(detail.related.every(x => x._id !== String(first._id)));
   assert.equal(await (await fetch(url + path + "/images/0")).text(), "webp");

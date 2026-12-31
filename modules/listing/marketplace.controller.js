@@ -40,17 +40,22 @@ export function marketplaceController(db) {
       const item = await listings.aggregate([
         { $match: byId(req) }, card, ...visibility(),
         { $lookup: {
-          from: "reviews", localField: "sellerId", foreignField: "sellerId", as: "ratings",
+          from: "reviews", let: { seller: "$sellerId" }, as: "ratings",
           pipeline: [
-            { $match: { deletedAt: null } },
-            { $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } },
+            { $match: { deletedAt: null, $expr: { $eq: ["$sellerId", "$$seller"] } } },
+            { $facet: {
+              summary: [{ $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } }],
+              review: [{ $sample: { size: 1 } }, { $project: { _id: 0, rating: 1, comment: 1 } }],
+            } },
           ],
         } },
       ]).next();
       if (!item) return missing(res);
       const { ratings, ...listing } = item;
-      listing.seller.rating = ratings[0]?.average ?? null;
-      listing.seller.reviewCount = ratings[0]?.count ?? 0;
+      const summary = ratings[0]?.summary[0];
+      listing.seller.rating = summary?.average ?? null;
+      listing.seller.reviewCount = summary?.count ?? 0;
+      listing.seller.review = summary ? ratings[0].review[0] : null;
       const related = await listings.aggregate([
         { $match: { ...publicFilter, _id: { $ne: item._id } } },
         card,

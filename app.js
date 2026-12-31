@@ -13,6 +13,7 @@ import { moderationRoutes } from "./modules/listing/moderation.routes.js";
 import { orderRoutes } from "./modules/order/order.routes.js";
 import { reviewRoutes } from "./modules/review/review.routes.js";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes.js";
+import { assistantRoutes } from "./modules/assistant/assistant.routes.js";
 
 export function createApp(db, options = {}) {
   const app = express();
@@ -38,6 +39,7 @@ export function createApp(db, options = {}) {
   app.use("/api", orderRoutes(db, authenticate));
   app.use("/api", reviewRoutes(db, authenticate));
   app.use("/api/dashboard", authenticate, dashboardRoutes(db));
+  app.use("/api/assistant", assistantRoutes(db, options.interpret));
 
   app.use((req, res) => res.status(404).json({ message: "Route not found" }));
   app.use((error, req, res, next) => {

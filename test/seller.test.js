@@ -5,7 +5,7 @@ import { ObjectId } from "mongodb";
 import { generateKeyPair, SignJWT } from "jose";
 import { createApp } from "../app.js";
 
-test("Seller application, private documents, rejection, reapplication and approval", async t => {
+test("Seller application, rejection, reapplication and approval", async t => {
   const origin = "http://localhost:3000";
   process.env.BETTER_AUTH_URL = origin;
   const { publicKey, privateKey } = await generateKeyPair("EdDSA");
@@ -30,7 +30,7 @@ test("Seller application, private documents, rejection, reapplication and approv
       },
       findOne({ userId, _id }, { projection }) {
         if (!current || !(userId?.equals(current.userId) || _id?.equals(current._id))) return null;
-        return Object.fromEntries(Object.entries(current).filter(([k]) => projection[k] !== 0));
+        return Object.fromEntries(Object.entries(current).filter(([k]) => k === "_id" || projection[k] === 1));
       },
       updateOne({ _id }, { $set }) {
         assert.ok(current._id.equals(_id));
@@ -53,13 +53,10 @@ test("Seller application, private documents, rejection, reapplication and approv
   const request = (jwt, path, options = {}) => fetch(base + path, {
     ...options, headers: { authorization: "Bearer " + jwt, ...options.headers },
   });
-  const submit = (content = "%PDF-1.7 test") => {
-    const body = new FormData();
-    body.set("businessName", "Books");
-    body.set("businessDescription", "Used books");
-    body.set("nidOrDocument", new Blob([content], { type: "application/pdf" }), "test.pdf");
-    return request(buyerToken, "seller-applications", { method: "POST", body });
-  };
+  const submit = (businessName = "Books") => request(buyerToken, "seller-applications", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ businessName, businessDescription: "Used books" }),
+  });
   const path = () => "admin/seller-applications/" + current._id;
   const review = (jwt, status) => request(jwt, path(), {
     method: "PATCH", headers: { "content-type": "application/json" },
@@ -68,20 +65,17 @@ test("Seller application, private documents, rejection, reapplication and approv
   const mine = () => request(buyerToken, "seller-applications/me").then(r => r.json());
 
   assert.equal((await mine()).application, null);
-  assert.equal((await submit("invalid")).status, 400);
+  assert.equal((await submit(" ")).status, 400);
   assert.equal((await submit()).status, 201);
   assert.equal(buyer.role, "user");
   assert.equal((await submit()).status, 409);
   assert.equal((await review(buyerToken, "approved")).status, 403);
-  assert.equal((await request(buyerToken, path() + "/document")).status, 403);
-  const file = await request(adminToken, path() + "/document");
-  assert.equal(await file.text(), "%PDF-1.7 test");
+
   assert.equal((await review(adminToken, "invalid")).status, 400);
   assert.equal((await review(adminToken, "rejected")).status, 200);
   const { application } = await mine();
   assert.equal(application.rejectionReason, "Incomplete");
   assert.equal(application.reviewNote, undefined);
-  assert.equal(application.nidOrDocument, undefined);
   assert.equal(buyer.role, "user");
   assert.equal((await submit()).status, 201);
   assert.equal((await review(adminToken, "approved")).status, 200);

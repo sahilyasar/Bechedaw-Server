@@ -4,7 +4,7 @@ const missing = res => res.status(404).json({ message: "Listing not found" });
 const byId = req => ({ ...publicFilter, _id: req.listingId });
 
 export function publicListing(row) {
-  return { ...row, images: row.images.map((_, i) => "/api/listings/" + row._id + "/images/" + i) };
+  return { ...row, images: row.images.map((url, i) => url.startsWith("https://i.ibb.co/") ? url : "/api/listings/" + row._id + "/images/" + i) };
 }
 
 export function marketplaceController(db) {
@@ -41,7 +41,10 @@ export function marketplaceController(db) {
         { $match: byId(req) }, card, ...visibility(),
         { $lookup: {
           from: "reviews", localField: "sellerId", foreignField: "sellerId", as: "ratings",
-          pipeline: [{ $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } }],
+          pipeline: [
+            { $match: { deletedAt: null } },
+            { $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } },
+          ],
         } },
       ]).next();
       if (!item) return missing(res);

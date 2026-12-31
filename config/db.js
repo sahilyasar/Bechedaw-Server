@@ -12,6 +12,10 @@ export async function connectDB() {
   await db.collection("listings").createIndex({ status: 1, deletedAt: 1, createdAt: -1, _id: -1 });
   await db.collection("orders").createIndex({ listingId: 1, status: 1 });
   await db.collection("orders").createIndex({ buyerId: 1, createdAt: -1 });
+  await db.collection("orders").createIndex({ sellerId: 1, createdAt: -1 });
+  await db.collection("reviews").createIndex({ orderId: 1 }, { unique: true });
+  await db.collection("reviews").createIndex({ sellerId: 1, deletedAt: 1 });
+  await db.collection("reviews").createIndex({ reviewerId: 1, createdAt: -1 });
   const applications = db.collection("sellerApplications");
   await applications.createIndex({ userId: 1 }, {
     unique: true, partialFilterExpression: { status: "pending" },

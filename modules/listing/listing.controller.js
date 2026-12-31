@@ -27,20 +27,24 @@ export function listingController(db) {
 
     const id = current?._id ?? new ObjectId();
     if (fields.photos) {
-      fields.images = fields.photos.map((_, i) => "/api/listings/mine/" + id + "/images/" + i);
+      try {
+        fields.images = await Promise.all(fields.photos.map(data => req.app.locals.uploadImage(data)));
+        delete fields.photos;
+      } catch {
+        return res.status(502).json({ message: "Image upload failed. Please try again." });
+      }
     }
     const now = new Date();
     const changes = { ...fields, status: "pending", isFeatured: false, updatedAt: now };
     if (creating) {
       const listing = { _id: id, sellerId: req.user._id, views: 0, createdAt: now, ...changes };
       await listings.insertOne(listing);
-      const { photos, ...result } = listing;
-      return res.status(201).json(result);
+      return res.status(201).json(listing);
     }
 
     const updated = await listings.findOneAndUpdate(
       { ...owned(req), status: current.status, updatedAt: current.updatedAt ?? null },
-      { $set: changes, $unset: { rejectionReason: "", feedback: "", reviewedAt: "", reviewedBy: "" } },
+      { $set: changes, $unset: { ...(fields.images ? { photos: "" } : {}), rejectionReason: "", feedback: "", reviewedAt: "", reviewedBy: "" } },
       { returnDocument: "after", projection },
     );
     if (!updated) return res.status(409).json({ message: "Listing changed. Reload before editing." });

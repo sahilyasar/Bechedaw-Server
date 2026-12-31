@@ -14,12 +14,10 @@ export function sellerRoutes(db, authenticate) {
     req.applicationId = new ObjectId(id);
     next();
   });
-  router.post("/seller-applications", authenticate,
-    express.raw({ type: "multipart/form-data", limit: "6mb", inflate: false }), seller.apply);
+  router.post("/seller-applications", authenticate, seller.apply);
   router.get("/seller-applications/me", authenticate, seller.mine);
   router.get(path, ...admin, seller.list);
   router.get(path + "/:id", ...admin, seller.details);
-  router.get(path + "/:id/document", ...admin, seller.document);
   router.patch(path + "/:id", ...admin, seller.review);
   return router;
 }

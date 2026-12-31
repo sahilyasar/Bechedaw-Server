@@ -45,7 +45,10 @@ test("Seller listing lifecycle, photos, moderation and ownership", async t => {
       },
     },
   };
-  const server = createApp({ collection: key => collections[key] }, { keys: publicKey }).listen(0);
+  const server = createApp({ collection: key => collections[key] }, { keys: publicKey, uploadImage: async data => {
+    assert.equal((await sharp(data).metadata()).format, "webp");
+    return "https://i.ibb.co/test/photo.webp";
+  } }).listen(0);
   await once(server, "listening");
   t.after(() => server.close());
   const url = "http://localhost:" + server.address().port + "/api/listings";
@@ -79,8 +82,7 @@ test("Seller listing lifecycle, photos, moderation and ownership", async t => {
   assert.equal(listing.photos, undefined);
   const path = "/" + listing._id;
   const image = "/mine" + path + "/images/0";
-  const photo = await request("GET", image);
-  assert.equal((await sharp(await photo.arrayBuffer()).metadata()).format, "webp");
+  assert.deepEqual(listing.images, ["https://i.ibb.co/test/photo.webp"]);
   assert.equal((await (await request("GET", "/mine?search=cam&status=pending")).json()).length, 1);
   for (const [method, route] of [["GET", "/mine" + path], ["GET", image], ["PATCH", path], ["DELETE", path]]) {
     assert.equal((await request(method, route, undefined, outsider)).status, 404);

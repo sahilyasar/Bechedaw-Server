@@ -1,23 +1,8 @@
-import sharp from "sharp";
+import { photo } from "../images.js";
 import { ObjectId } from "mongodb";
 
 const limits = new Map([["title", 150], ["description", 5000], ["location", 200]]);
 const conditions = ["new", "like-new", "used", "refurbished"];
-
-async function photo(file) {
-  if (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024) return null;
-  try {
-    const input = sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 25000000 });
-    const { format } = await input.metadata();
-    if (!["jpeg", "png", "webp"].includes(format)) return null;
-    const data = await input.rotate().resize(1600, 1600, {
-      fit: "inside", withoutEnlargement: true,
-    }).webp({ quality: 82 }).toBuffer();
-    return data.length <= 3 * 1024 * 1024 ? data : null;
-  } catch {
-    return null;
-  }
-}
 
 export async function listingInput(req, creating) {
   let entries;

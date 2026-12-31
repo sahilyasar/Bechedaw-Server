@@ -55,4 +55,4 @@ Submit FormData with title, description, categoryId (active category), condition
 
 PATCH accepts partial FormData or JSON for text and price changes. Omit images to retain existing photos. New photos replace the whole set. Sold listings and listings with orders other than cancelled or refunded cannot be edited.
 
-The images array contains owner-only API paths. Fetch each with the bearer header and use a blob URL for the preview. Revoke blob URLs when finished. Future public and admin routes must apply their own visibility rules, exclude archived listings with deletedAt: null and omit the photos binary field from JSON.
+New images are hosted on ImgBB. Store IMGBB_API_KEY only in the server environment. Older listings retain their existing API paths. ImgBB URLs are public even when a listing is pending or archived.

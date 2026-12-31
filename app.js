@@ -1,3 +1,4 @@
+import { uploadImage, uploadSingle } from "./modules/images.js";
 import express from "express";
 import cors from "cors";
 import { createRemoteJWKSet } from "jose";
@@ -9,6 +10,8 @@ import { categoryRoutes } from "./modules/category/category.routes.js";
 import { sellerRoutes } from "./modules/seller/seller.routes.js";
 import { listingRoutes } from "./modules/listing/listing.routes.js";
 import { moderationRoutes } from "./modules/listing/moderation.routes.js";
+import { orderRoutes } from "./modules/order/order.routes.js";
+import { reviewRoutes } from "./modules/review/review.routes.js";
 
 export function createApp(db, options = {}) {
   const app = express();
@@ -20,6 +23,10 @@ export function createApp(db, options = {}) {
   app.use(cors({ origin: [origin] }));
   app.use(express.json({ limit: "32kb" }));
   app.get("/", (req, res) => res.send("Bechedaw server is running"));
+  app.locals.uploadImage = options.uploadImage ?? uploadImage;
+  app.post("/api/images", authenticate,
+    express.raw({ type: ["image/png", "image/jpeg", "image/webp"], limit: "5mb", inflate: false }),
+    uploadSingle);
   app.use("/api/users", authenticate, userRoutes(users));
   app.use("/api/admin/users", authenticate, adminUserRoutes(db));
   app.use("/api/wishlist", authenticate, wishlistRoutes(db));
@@ -27,6 +34,8 @@ export function createApp(db, options = {}) {
   app.use("/api", sellerRoutes(db, authenticate));
   app.use("/api/listings", listingRoutes(db, authenticate));
   app.use("/api/admin/listings", authenticate, moderationRoutes(db));
+  app.use("/api", orderRoutes(db, authenticate));
+  app.use("/api", reviewRoutes(db, authenticate));
 
   app.use((req, res) => res.status(404).json({ message: "Route not found" }));
   app.use((error, req, res, next) => {

@@ -17,7 +17,7 @@ function joinName(from, localField, as) {
 function adminView(row) {
   return {
     ...row,
-    images: row.images.map((_, i) => "/api/admin/listings/" + row._id + "/images/" + i),
+    images: row.images.map((url, i) => url.startsWith("https://i.ibb.co/") ? url : "/api/admin/listings/" + row._id + "/images/" + i),
   };
 }
 

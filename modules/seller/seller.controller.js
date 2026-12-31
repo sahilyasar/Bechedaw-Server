@@ -17,7 +17,7 @@ export function sellerController(db) {
     const pattern = new RegExp(search.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&"), "i");
     return applications.aggregate([
       { $match: filter },
-      { $unset: "nidOrDocument.data" },
+      { $project: { userId: 1, businessName: 1, businessDescription: 1, status: 1, createdAt: 1, reviewedAt: 1, reviewNote: 1, rejectionReason: 1 } },
       { $sort: { createdAt: -1 } },
       { $lookup: {
         from: "user", localField: "userId", foreignField: "_id", as: "seller",
@@ -33,9 +33,9 @@ export function sellerController(db) {
   return {
     async apply(req, res) {
       if (req.user.role === "admin" || req.user.sellerStatus === "approved") return conflict(res);
-      const fields = await readApplication(req);
+      const fields = readApplication(req.body);
       if (!fields) return res.status(400).json({
-        message: "Provide a business name, description and JPG, PNG or PDF document up to 5 MB.",
+        message: "Provide a business name and description.",
       });
       const userId = req.user._id;
       const createdAt = new Date();
@@ -60,7 +60,7 @@ export function sellerController(db) {
     async mine(req, res) {
       const application = await applications.findOne({ userId: req.user._id }, {
         sort: { createdAt: -1 },
-        projection: { nidOrDocument: 0, reviewNote: 0, reviewedBy: 0 },
+        projection: { businessName: 1, businessDescription: 1, status: 1, createdAt: 1, reviewedAt: 1, rejectionReason: 1 },
       });
       res.json({ application, sellerStatus: req.user.sellerStatus ?? null });
     },
@@ -79,16 +79,6 @@ export function sellerController(db) {
       return item ? res.json(item) : missing(res);
     },
 
-    async document(req, res) {
-      const item = await applications.findOne({ _id: req.applicationId }, {
-        projection: { nidOrDocument: 1 }, promoteBuffers: true,
-      });
-      if (!item) return missing(res);
-      const { type, data } = item.nidOrDocument;
-      res.set({ "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
-      res.attachment("verification." + type.split("/")[1]).type(type).send(data);
-    },
-
     async review(req, res) {
       const { status, reviewNote = "", rejectionReason = "" } = req.body ?? {};
       if (!["approved", "rejected"].includes(status) ||
@@ -99,7 +89,7 @@ export function sellerController(db) {
       if (status === "rejected") decision.rejectionReason = rejectionReason.trim();
       const result = await transaction(async session => {
         const item = await applications.findOne({ _id: req.applicationId },
-          { session, projection: { nidOrDocument: 0 } });
+          { session, projection: { userId: 1, status: 1, businessName: 1, businessDescription: 1 } });
         if (!item) return 404;
         if (item.status !== "pending" || item.userId.equals(req.user._id)) return 409;
         const profile = status === "approved"

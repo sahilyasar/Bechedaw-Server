@@ -4,12 +4,12 @@ import { browseQuery, publicFilter, visibility, card } from "../listing/marketpl
 import { publicListing } from "../listing/marketplace.controller.js";
 
 const replies = new Map([
-  ["buy", ["Browse listings, check the condition and seller reviews, and save items to your wishlist. Checkout is unavailable.",
-    "পণ্যের অবস্থা ও বিক্রেতার রিভিউ দেখে পছন্দের পণ্য উইশলিস্টে রাখুন। এখন চেকআউট বন্ধ।"]],
+  ["buy", ["Check the condition and seller reviews, choose Buy now, confirm your delivery details and continue to SSLCommerz.",
+    "পণ্যের অবস্থা ও রিভিউ দেখে Buy now চাপুন। ডেলিভারির তথ্য দিয়ে SSLCommerz-এ যান।"]],
   ["sell", ["Apply through Become a Seller. After admin approval, submit a listing with photos, price, condition and location. Listings also need approval.",
     "Become a Seller থেকে আবেদন করুন। অনুমোদনের পর ছবি, দাম, অবস্থা ও স্থান দিয়ে পণ্য জমা দিন। পণ্যটিও অনুমোদনের পর প্রকাশিত হবে।"]],
-  ["payments", ["Online checkout and money transfers are unavailable. A refund decision does not transfer funds.",
-    "অনলাইন পেমেন্ট এখন চালু নেই। রিফান্ড অনুমোদন হলেও টাকা স্থানান্তর হয় না।"]],
+  ["payments", ["Pay through SSLCommerz and wait for a verified receipt. Sandbox payments are tests. Automatic refund transfers are unavailable.",
+    "SSLCommerz দিয়ে পেমেন্ট করে যাচাইকৃত রসিদের জন্য অপেক্ষা করুন। স্যান্ডবক্সে আসল টাকা কাটা হয় না। স্বয়ংক্রিয় রিফান্ড চালু নেই।"]],
   ["reviews", ["Open a paid, delivered purchase in My Orders or My Purchases. You can submit one comment and a 1–5 star rating per order.",
     "পেমেন্ট ও ডেলিভারি সম্পন্ন হলে My Orders বা My Purchases থেকে প্রতি অর্ডারে একবার মন্তব্য ও ১–৫ স্টার দিতে পারবেন।"]],
   ["conditions", ["New means unused. Like new means little visible wear. Used may show wear. Refurbished means restored or repaired. Check the seller’s description and photos.",

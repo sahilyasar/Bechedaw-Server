@@ -4,6 +4,20 @@ export async function connectDB() {
   const client = new MongoClient(process.env.MONGODB_URI);
   await client.connect();
   const db = client.db("BecheDaw");
+  await ensureIndexes(db);
+  return db;
+}
+
+export async function ensureIndexes(db) {
+  const payments = db.collection("payments");
+  await payments.createIndex({ transactionId: 1 }, { unique: true });
+  await payments.createIndex({ listingId: 1 }, {
+    unique: true, partialFilterExpression: { reserved: true },
+  });
+  await payments.createIndex({ buyerId: 1, createdAt: -1 });
+  await db.collection("orders").createIndex({ transactionId: 1 }, {
+    unique: true, partialFilterExpression: { transactionId: { $type: "string" } },
+  });
   await db.collection("categories").createIndex({ name: 1 }, {
     unique: true, collation: { locale: "en", strength: 2 },
   });
@@ -21,5 +35,4 @@ export async function connectDB() {
     unique: true, partialFilterExpression: { status: "pending" },
   });
   await applications.createIndex({ userId: 1, createdAt: -1 });
-  return db;
 }

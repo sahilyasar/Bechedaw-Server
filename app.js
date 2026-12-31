@@ -14,6 +14,7 @@ import { orderRoutes } from "./modules/order/order.routes.js";
 import { reviewRoutes } from "./modules/review/review.routes.js";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes.js";
 import { assistantRoutes } from "./modules/assistant/assistant.routes.js";
+import { paymentRoutes } from "./modules/payment/payment.routes.js";
 
 export function createApp(db, options = {}) {
   const app = express();
@@ -40,6 +41,7 @@ export function createApp(db, options = {}) {
   app.use("/api", reviewRoutes(db, authenticate));
   app.use("/api/dashboard", authenticate, dashboardRoutes(db));
   app.use("/api/assistant", assistantRoutes(db, options.interpret));
+  app.use("/api/payments", paymentRoutes(db, authenticate, origin, options.gateway));
 
   app.use((req, res) => res.status(404).json({ message: "Route not found" }));
   app.use((error, req, res, next) => {

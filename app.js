@@ -15,6 +15,23 @@ import { reviewRoutes } from "./modules/review/review.routes.js";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes.js";
 import { assistantRoutes } from "./modules/assistant/assistant.routes.js";
 import { paymentRoutes } from "./modules/payment/payment.routes.js";
+import { connectDB } from "./config/db.js";
+
+// Share initialization across concurrent requests on the same Vercel instance.
+let appPromise;
+export default async function handler(req, res) {
+  appPromise ??= connectDB().then(db => createApp(db)).catch(error => {
+    appPromise = undefined;
+    console.error("Server initialization failed", error.name, error.code);
+    return null;
+  });
+  const app = await appPromise;
+  if (!app) {
+    res.statusCode = 503;
+    return res.end("Service temporarily unavailable");
+  }
+  return app(req, res);
+}
 
 export function createApp(db, options = {}) {
   const app = express();

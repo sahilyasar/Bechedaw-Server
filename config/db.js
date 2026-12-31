@@ -2,10 +2,15 @@ import { MongoClient } from "mongodb";
 
 export async function connectDB() {
   const client = new MongoClient(process.env.MONGODB_URI);
-  await client.connect();
-  const db = client.db("BecheDaw");
-  await ensureIndexes(db);
-  return db;
+  try {
+    await client.connect();
+    const db = client.db("BecheDaw");
+    await ensureIndexes(db);
+    return db;
+  } catch (error) {
+    await client.close();
+    throw error;
+  }
 }
 
 export async function ensureIndexes(db) {
